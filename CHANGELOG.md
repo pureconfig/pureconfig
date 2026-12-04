@@ -1,3 +1,10 @@
+### 0.17.12 (Dec 4, 2026)
+
+Maintenance release with dependency updates. The `pureconfig-pekko` and `pureconfig-pekko-http` modules now depend on Pekko 2.x.
+
+- Bug fixes
+  - Fixed a bug in `pureconfig-cats-effect` and `pureconfig-cats-effect2` that could append trailing NUL bytes when saving configurations.
+
 ### 0.17.11 (Oct 17, 2026)
 
 - New features
