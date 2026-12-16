@@ -184,4 +184,26 @@ class ProductReaderDerivationSuite extends BaseSuite {
     val conf = ConfigFactory.parseString("ls = [{ ls = [] }, { ls = [{ ls = [] }] }]").root()
     ConfigReader[RecType].from(conf).value shouldBe RecType(List(RecType(Nil), RecType(List(RecType(Nil)))))
   }
+
+  it should "derive the reader of a case class held in an Option" in {
+    case class Inner(a: Int)
+    case class Outer(inner: Option[Inner], other: Option[Inner]) derives ConfigReader
+    val conf = ConfigFactory.parseString("inner { a = 1 }").root()
+    ConfigReader[Outer].from(conf).value shouldBe Outer(Some(Inner(1)), None)
+  }
+
+  it should "read an Option of a case class as None when the key is missing or null" in {
+    case class Inner(a: Int)
+    case class Outer(inner: Option[Inner]) derives ConfigReader
+    ConfigReader[Outer].from(ConfigFactory.parseString("").root()).value shouldBe Outer(None)
+    ConfigReader[Outer].from(ConfigFactory.parseString("inner = null").root()).value shouldBe Outer(None)
+  }
+
+  it should "derive the reader of a case class held in a List" in {
+    case class Inner(a: Int)
+    case class Outer(inners: List[Inner]) derives ConfigReader
+    val conf = ConfigFactory.parseString("inners = [{ a = 1 }, { a = 2 }]").root()
+    ConfigReader[Outer].from(conf).value shouldBe Outer(List(Inner(1), Inner(2)))
+  }
+
 }

@@ -2,7 +2,7 @@ package pureconfig
 package generic
 package derivation
 
-import scala.compiletime.summonFrom
+import scala.compiletime.{erasedValue, summonFrom}
 import scala.deriving.Mirror
 
 @deprecated(
@@ -25,9 +25,27 @@ trait ConfigReaderDerivation extends CoproductConfigReaderDerivation with Produc
     * `ConfigReader[A]`. If none is found, it tries to derive one using this `ConfigReaderDerivation` instance. This
     * method differs from `derived` in that the latter doesn't try to find an existing instance first.
     */
-  protected inline def summonConfigReader[A] = summonFrom {
+  protected inline def summonConfigReader[A]: ConfigReader[A] = summonFrom {
     case reader: ConfigReader[A] => reader
-    case given Mirror.Of[A] => ConfigReader.derived[A]
+    case _ =>
+      inline erasedValue[A] match {
+        // `F[b]` has no reader yet: derive one for `b` and search again, rather than deriving `F` as a sum type.
+        case _: Option[b] => withElementReader[A, b]
+        case _: Map[?, b] => withElementReader[A, b]
+        case _: Iterable[b] => withElementReader[A, b]
+        case _ => summonFrom { case given Mirror.Of[A] => ConfigReader.derived[A] }
+      }
+  }
+
+  private inline def withElementReader[A, B]: ConfigReader[A] = {
+    val element = summonConfigReader[B]
+    locally {
+      given ConfigReader[B] = element
+      summonFrom {
+        case reader: ConfigReader[A] => reader
+        case given Mirror.Of[A] => ConfigReader.derived[A]
+      }
+    }
   }
 }
 

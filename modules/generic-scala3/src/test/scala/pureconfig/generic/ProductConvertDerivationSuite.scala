@@ -287,4 +287,52 @@ class ProductConvertDerivationSuite extends BaseSuite {
     ConfigReader[RecType].from(conf).value shouldBe RecType(List(RecType(Nil), RecType(List(RecType(Nil)))))
   }
 
+  it should "derive the reader of a case class held in an Option" in {
+    case class Inner(a: Int)
+    case class Outer(inner: Option[Inner], other: Option[Inner])
+    given ConfigReader[Outer] = deriveReader
+    val conf = ConfigFactory.parseString("inner { a = 1 }").root()
+    ConfigReader[Outer].from(conf).value shouldBe Outer(Some(Inner(1)), None)
+  }
+
+  it should "read an Option of a case class as None when the key is missing or null" in {
+    case class Inner(a: Int)
+    case class Outer(inner: Option[Inner])
+    given ConfigReader[Outer] = deriveReader
+    ConfigReader[Outer].from(ConfigFactory.parseString("").root()).value shouldBe Outer(None)
+    ConfigReader[Outer].from(ConfigFactory.parseString("inner = null").root()).value shouldBe Outer(None)
+  }
+
+  it should "derive the reader of a case class held in a List" in {
+    case class Inner(a: Int)
+    case class Outer(inners: List[Inner])
+    given ConfigReader[Outer] = deriveReader
+    val conf = ConfigFactory.parseString("inners = [{ a = 1 }, { a = 2 }]").root()
+    ConfigReader[Outer].from(conf).value shouldBe Outer(List(Inner(1), Inner(2)))
+  }
+
+  it should "use a reader given for Option[Inner] over the derived one" in {
+    case class Inner(a: Int)
+    case class Outer(inner: Option[Inner])
+    given ConfigReader[Option[Inner]] = ConfigReader.fromString(_ => Right(Some(Inner(9))))
+    given ConfigReader[Outer] = deriveReader
+    val conf = ConfigFactory.parseString("inner = x").root()
+    ConfigReader[Outer].from(conf).value shouldBe Outer(Some(Inner(9)))
+  }
+
+  it should "derive the reader of a case class held in a Vector, a Set or a Map" in {
+    case class Inner(a: Int)
+    case class Outer(v: Vector[Inner], s: Set[Inner], m: Map[String, Inner])
+    given ConfigReader[Outer] = deriveReader
+    val conf = ConfigFactory.parseString("v = [{ a = 1 }], s = [{ a = 2 }], m { k { a = 3 } }").root()
+    ConfigReader[Outer].from(conf).value shouldBe Outer(Vector(Inner(1)), Set(Inner(2)), Map("k" -> Inner(3)))
+  }
+
+  it should "derive nested containers such as Option[List[Inner]]" in {
+    case class Inner(a: Int)
+    case class Outer(x: Option[List[Inner]])
+    given ConfigReader[Outer] = deriveReader
+    val conf = ConfigFactory.parseString("x = [{ a = 1 }]").root()
+    ConfigReader[Outer].from(conf).value shouldBe Outer(Some(List(Inner(1))))
+  }
 }
