@@ -9,7 +9,7 @@ classes.
 In addition to [core pureconfig](https://github.com/pureconfig/pureconfig), you'll need:
 
 ```scala
-libraryDependencies += "com.github.pureconfig" %% "pureconfig-scalaz" % "0.17.11"
+libraryDependencies += "com.github.pureconfig" %% "pureconfig-scalaz" % "0.17.12"
 ```
 
 ## Example
