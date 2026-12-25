@@ -2,4 +2,4 @@ import Dependencies.Version._
 
 crossScalaVersions := Seq(scala213, scala3)
 
-libraryDependencies ++= Seq("org.apache.pekko" %% "pekko-actor" % "2.0.0")
+libraryDependencies ++= Seq("org.apache.pekko" %% "pekko-actor" % "2.1.0")
